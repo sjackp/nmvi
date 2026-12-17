@@ -1,6 +1,5 @@
 # NMVI — Native Menus VI (drop-in)
 
-*Mods that feel like they belong.*
 
 NMVI lets independent mods share native menu navigation, phone integration and shop screens. On its own it adds no playable menu.
 
