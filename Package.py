@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parent
-archive = root / "dist" / "NMVI-Native-Menus-VI-1794606036-drop-in.zip"
+archive = root / "dist" / "NMVI-Native-Menus-VI-1794606036.1-drop-in.zip"
 files = {
     "NMVI-README.md": root / "README.md",
     "mods/NMVI.asi": root / "build/NMVI.asi",
@@ -24,4 +24,7 @@ if __name__ == "__main__":
             entry.compress_type = ZIP_DEFLATED
             entry.external_attr = 0o644 << 16
             package.writestr(entry, content)
+    with ZipFile(archive) as package:
+        if package.testzip() is not None:
+            raise SystemExit(f"Invalid ZIP: {archive}")
     print(f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}")

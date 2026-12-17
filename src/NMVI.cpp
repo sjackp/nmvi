@@ -20,7 +20,7 @@
 
 namespace {
 
-constexpr uint32_t hookVersion = 0x000302, gameBuild = 1794606036;
+constexpr uint32_t minHookVersion = 0x000302, gameBuild = 1794606036;
 constexpr Hash shop = 0x4ce02008;
 constexpr uintptr_t openRva = 0x44d09c0, activeRva = 0x5b7d380;
 constexpr uintptr_t linkRva = 0x44d0a50, closeRva = 0x44d0b30;
@@ -246,8 +246,8 @@ bool hostActive() { return engine<bool(*)(Hash)>(activeRva)(shop); }
 bool compatible() {
     const uint32_t hook = getHookVersion(), build = getGameVersion();
     log("Compatibility: ViceHook=0x%06x build=%u", hook, build);
-    if (hook != hookVersion || build != gameBuild || !image) {
-        log("Failure: requires ViceHook 0.3.2 and Xbox build 1794606036.");
+    if (hook < minHookVersion || build != gameBuild || !image) {
+        log("Failure: requires ViceHook 0.3.2 or newer and Xbox build 1794606036.");
         return false;
     }
     struct Guard { uintptr_t rva; const char* entry; };

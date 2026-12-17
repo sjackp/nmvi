@@ -65,11 +65,13 @@ A `recipe.txt` starts with `nmvi-recipe 1`. Its `source` records identify stock 
 
 The supported configuration is Windows x64, GTA VI Xbox 1.0.2.1 (build `1794606036`), and the Vodka runner. The provider checks the stock resources for this build. Other builds are unsupported.
 
+On ViceHook 0.14.0 with Xbox build 1794606036, a live run verified startup, the Marina shop and phone app, keyboard navigation, and recalling and storing a boat. Live checks remain open for ViceHook 0.3.2 and 0.13.0, buying and selling, and a second launch.
+
 Close the game. If migrating from the old installer packages, run their original `Install.cmd -Uninstall` first, with Marina before NMVI. Then copy into the folder containing `vodka.exe` in this order.
 
 1. [VISE 0.6.0 Windows x64 runner bundle](https://github.com/letilav0/VISE/releases/tag/v0.6.0).
-2. ViceHook 0.3.2, with `ViceHook.dll` in `mods`.
-3. [NMVI-Native-Menus-VI-1794606036-drop-in.zip](https://github.com/sjackp/nmvi/releases/download/build-1794606036/NMVI-Native-Menus-VI-1794606036-drop-in.zip). Extract its contents and accept replacement of `plugins/vise-vfs.asi` and `vise-vfs.ini`. Back up any custom versions first. Reapply the ZIP if you reinstall VISE.
+2. ViceHook 0.3.2 or newer, with `ViceHook.dll` in `mods`.
+3. [NMVI-Native-Menus-VI-1794606036.1-drop-in.zip](https://github.com/sjackp/nmvi/releases/download/build-1794606036.1/NMVI-Native-Menus-VI-1794606036.1-drop-in.zip). Extract its contents and accept replacement of `plugins/vise-vfs.asi` and `vise-vfs.ini`. Back up any custom versions first. Reapply the ZIP if you reinstall VISE.
 4. The client mod, following its installation instructions. Launch normally.
 
 To remove NMVI, remove its client mods first, delete `mods/NMVI.asi` and the `NativeUIVI-probe` folder, and restore VISE's provider and settings.
