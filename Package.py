@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parent
-archive = root / "dist" / "NMVI-Native-Menus-VI-1794606036.1-drop-in.zip"
+archive = root / "dist" / "NMVI-Native-Menus-VI-0.2.0.zip"
 files = {
     "NMVI-README.md": root / "README.md",
     "mods/NMVI.asi": root / "build/NMVI.asi",

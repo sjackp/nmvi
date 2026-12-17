@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Vise,[Parameter(Mandatory)][string]$ViceHookSdk,[string]$Zig='zig')
+param([Parameter(Mandatory)][string]$Vise,[Parameter(Mandatory)][string]$ViseVfs,[Parameter(Mandatory)][string]$ViceHookSdk,[string]$Zig='zig')
 $ErrorActionPreference='Stop'
 $dest = Join-Path $PSScriptRoot 'build'
 [IO.Directory]::CreateDirectory($dest) | Out-Null
@@ -8,7 +8,7 @@ function Build-Plugin($name, $options) {
     if ($LASTEXITCODE) { throw "Build failed for $name" }
     Get-FileHash -LiteralPath "$dest/$name"
 }
-$vfs = "$Vise/plugins/vise-vfs/src"
+$vfs = "$ViseVfs/plugins/vise-vfs/src"
 # -fms-extensions enables the __try guard around every call into the game's archive reader.
 Build-Plugin 'vise-vfs.asi' @('-std=c++20','-fms-extensions','-DUNICODE','-D_UNICODE','-DWIN32_LEAN_AND_MEAN','-DNOMINMAX',
     "-I$Vise/core/include","-I$Vise/core/src","-I$Vise/sdk/include","-I$vfs","-I$PSScriptRoot/src",

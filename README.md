@@ -1,4 +1,12 @@
-# NMVI — Native Menus VI
+# NMVI 0.2.0 — Native Menus VI
+
+## Requirements
+
+- Windows x64, standard Vodka and GTA VI Xbox 1.0.2.1 (build `1794606036`).
+- [ViceHook 0.3.2 or newer](https://github.com/0x000NULL/vicehook/releases). The author tested 0.13.0 and 0.14.0 in game with keyboard and mouse. The Marina integration was also tested in game on 0.14.2.
+- [VISE 0.7.1, Windows x64 runner bundle](https://github.com/letilav0/VISE/releases/tag/v0.7.1) is recommended. The new provider passed only offline checks on VISE 0.6.0. Marina 1.0.4 and NMVI 0.2.0 were tested in game on VISE 0.7.1 with ViceHook 0.14.0 and 0.14.2.
+
+## About NMVI
 
 NMVI is a GTA VI mod framework for adding client screens to the game's native shop and phone flows. Its VISE stream provider reads and verifies menu resources from the installed game at launch, builds screens from client recipes, and adds routes to the shared flows. Its runtime discovers the client's ASI exports, coordinates shop ownership, and registers phone tiles through VISE. A framework-only install leaves players with the stock menus.
 
@@ -63,18 +71,18 @@ A `recipe.txt` starts with `nmvi-recipe 1`. Its `source` records identify stock 
 
 ## Player installation
 
-The supported configuration is Windows x64, GTA VI Xbox 1.0.2.1 (build `1794606036`), and the Vodka runner. The provider checks the stock resources for this build. Other builds are unsupported.
+Close Vodka and the game. If migrating from a legacy installer, use its matching uninstall first, with Marina before NMVI.
 
-On ViceHook 0.14.0 with Xbox build 1794606036, a live run verified startup, the Marina shop and phone app, keyboard navigation, and recalling and storing a boat. Live checks remain open for ViceHook 0.3.2 and 0.13.0, buying and selling, and a second launch.
+1. Install the [VISE Windows x64 runner bundle](https://github.com/letilav0/VISE/releases).
+2. Copy [ViceHook's runtime DLL](https://github.com/0x000NULL/vicehook/releases) into `mods`. Keep VISE's root `xinput1_4.dll`. ViceHook 0.14.2 does not ship a standalone loader in its main ZIP. Its optional loader command can replace the VISE loader when given a separate loader and `-Replace`. In a VISE runner, copy only `bin/ViceHook.dll` to `mods` and skip ViceHook's `install.bat`.
+3. Back up `plugins/vise-vfs.asi` and `vise-vfs.ini`, then extract `NMVI-Native-Menus-VI-0.2.0.zip` into the folder containing `vodka.exe`. If you're installing Marina, its ZIP already includes NMVI.
+4. Install your client mod, then launch Vodka.
 
-Close the game. If migrating from the old installer packages, run their original `Install.cmd -Uninstall` first, with Marina before NMVI. Then copy into the folder containing `vodka.exe` in this order.
+Reinstall NMVI after updating VISE. A VISE update can restore its stock `plugins/vise-vfs.asi`. Both providers hook the same streaming functions, so keep one copy active. NMVI's replacement supports VISE 0.7.1's add-on `.ztyp` handling, including deferring MapTypesStore requests until companion assets are registered. Custom prop (`.ztyp`) loading remains untested in game.
 
-1. [VISE 0.6.0 Windows x64 runner bundle](https://github.com/letilav0/VISE/releases/tag/v0.6.0).
-2. ViceHook 0.3.2 or newer, with `ViceHook.dll` in `mods`.
-3. [NMVI-Native-Menus-VI-1794606036.1-drop-in.zip](https://github.com/sjackp/nmvi/releases/download/build-1794606036.1/NMVI-Native-Menus-VI-1794606036.1-drop-in.zip). Extract its contents and accept replacement of `plugins/vise-vfs.asi` and `vise-vfs.ini`. Back up any custom versions first. Reapply the ZIP if you reinstall VISE.
-4. The client mod, following its installation instructions. Launch normally.
+If Marina 1.0.2 downgraded ViceHook, close Vodka, back up the DLL in `mods`, and reinstall your preferred [official ViceHook runtime](https://github.com/0x000NULL/vicehook/releases) there. Keep VISE's root loader and copy only `bin/ViceHook.dll` into `mods`. Skip ViceHook's `install.bat` in a VISE runner. If you intend to use the old Marina undo, run it before restoring ViceHook.
 
-To remove NMVI, remove its client mods first, delete `mods/NMVI.asi` and the `NativeUIVI-probe` folder, and restore VISE's provider and settings.
+To remove NMVI, remove its client mods first, delete `mods/NMVI.asi` and restore VISE's provider and configuration from your backup.
 
 ## Troubleshooting
 

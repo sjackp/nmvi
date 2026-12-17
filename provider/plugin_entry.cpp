@@ -884,7 +884,7 @@ void VISE_CALL on_tick(void* user, double /*dt_seconds*/) {
         const bool periodic_sync = ((tick % 60u) == 0u);
         if (forced_sync || periodic_sync) {
             const auto sc = rt->stream_index.state_counts();
-            if (sc.pending > 0u || sc.bound_to_raw > 0u) {
+            if (sc.pending > 0u || sc.bound_to_raw > 0u || sc.pending_map_types > 0u) {
                 const auto sync_res = rt->stream_hook.sync_pending_on_main_thread();
                 log_stream_sync_summary(*rt, sync_res);
                 rt->menu_stats_dirty.store(true, std::memory_order_release);
