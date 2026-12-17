@@ -1,0 +1,5 @@
+# Built from your own data.rpf. See LocalResources.cs for the format.
+source 16105 a7f47f5b05b2e9746f3526f17317cefb028b6fe8ec0b85dc04ab1ca870f952e0 1209d000
+source 19678 9526db41a4fee833b5e0cd41f00927f3b152c374f0aa28e622a7175e7a192623 11fe4000
+copy NativeUIVI-probe/framework/flow-base.rbf a7f47f5b05b2e9746f3526f17317cefb028b6fe8ec0b85dc04ab1ca870f952e0 0
+copy NativeUIVI-probe/framework/phone-base.rbf 9526db41a4fee833b5e0cd41f00927f3b152c374f0aa28e622a7175e7a192623 1

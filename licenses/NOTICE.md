@@ -1,0 +1,1 @@
+The external ViceHook 0.3.2 SDK adapts [ScriptHook VI NativeDB](https://github.com/modpapi/scripthook-vi/tree/505c54a/nativedb/db/1794606036) into C++ wrappers, under CC BY 4.0. The SDK and database are not bundled. VISE integration uses [VISE 0.6.0](https://github.com/letilav0/VISE) under MIT. The NMVI provider modifies VISE menu streaming and plugin initialization.

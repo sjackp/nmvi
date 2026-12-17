@@ -1,0 +1,8 @@
+/build/
+/dist/
+*.asi
+*.rpf
+*.rbf
+*.zmt
+*.log
+*.pdb

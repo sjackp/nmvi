@@ -1,0 +1,41 @@
+{
+  "id": "nmvi",
+  "name": "NMVI \u2014 Native Menus VI",
+  "requires": [
+    {
+      "name": "VISE 0.6.0",
+      "path": "vise_core.dll",
+      "sha256": "0584a537e36b110e58ff20eaba50b40647dcb3cb6a878596fda7d22ff1056145"
+    },
+    {
+      "name": "ViceHook 0.3.2",
+      "path": "mods/ViceHook.dll",
+      "sha256": "a3baf57ebe495979ee49126096110a0f1bd1db4a056108f329834700ab0981c3"
+    },
+    {
+      "name": "VISE host xinput1_4.dll",
+      "path": "xinput1_4.dll",
+      "sha256": "fa62bb04a4a504081a44ed9fe8e01d511fd8269d901040d8eb74477975e28ecb"
+    },
+    {
+      "name": "VISE host profiles/1.0.2.1.json",
+      "path": "profiles/1.0.2.1.json",
+      "sha256": "4716aff968e8541f5920d983673c901961a6a1db96353110e928ff70d6bdfa22"
+    },
+    {
+      "name": "VISE host profiles/natives.1.0.2.1.json",
+      "path": "profiles/natives.1.0.2.1.json",
+      "sha256": "2ae5631f14f1c71ba3309ec6371226841128af288c10c6068c3819b2e24e15fd"
+    }
+  ],
+  "files": {
+    "vise-vfs.ini": "62f82be30aee4d6bc23774226d2e38aba38344a2fb4eab58439818cece0c0b22",
+    "licenses/NativeUIVI-VISE.txt": "f2abfc0f7f7168ffc35149304d20099c85cbe78c48bd64dd51b91775611e0c15",
+    "mods/NMVI.asi": "d371e447fb4725dad54f3a6391673d7b97ffa2a5b0a7f66bf17bcd7f946430fc",
+    "plugins/vise-vfs.asi": "af533a91e4a5a293d9b717380f8e11a9d1ca667e63c63728616c05b9db09ed8c"
+  },
+  "resources": {
+    "NativeUIVI-probe/framework/flow-base.rbf": "a7f47f5b05b2e9746f3526f17317cefb028b6fe8ec0b85dc04ab1ca870f952e0",
+    "NativeUIVI-probe/framework/phone-base.rbf": "9526db41a4fee833b5e0cd41f00927f3b152c374f0aa28e622a7175e7a192623"
+  }
+}
