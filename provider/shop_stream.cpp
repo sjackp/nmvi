@@ -1,4 +1,5 @@
 #include "stream_hook.hpp"
+#include "NmviStartup.hpp"
 
 #include "readable_regions.hpp"
 
@@ -703,6 +704,118 @@ std::size_t bind_pending_entries_live(StreamIndex* index,
 StreamSyncSummary sync_stream_entries(StreamIndex& index, RegisterStreamingFileFn original,
                                       EarlyAddonRetry* early_retry) noexcept;
 
+// ---- NMVI: build client menus from the mounted stock archive --------------------------------------
+
+void nmvi_log(const std::string& line) {
+    emit_stream_log(g_stream_hook.log_fn, g_stream_hook.log_user, StreamEventKind::Bound, "nmvi", line.c_str());
+}
+
+// Adds generated files to the live index and binds them. Returns their entry numbers, or nothing.
+std::vector<std::size_t> nmvi_bind(StreamIndex& index, const std::vector<std::filesystem::path>& files) {
+    std::vector<std::size_t> out;
+    for (const auto& relative : files) {
+        auto full = index.stream_root() / relative;
+        full.make_preferred();
+        const auto u8 = full.u8string();
+        std::error_code ec;
+        const auto size = std::filesystem::file_size(full, ec);
+        std::size_t entry = 0u;
+        if (ec || !index.add_entry(std::string(u8.begin(), u8.end()), relative.stem().string(), "zmt", size, &entry)) {
+            return {};
+        }
+        out.push_back(entry);
+    }
+    (void)bind_pending_entries_live(&index, g_stream_hook.game_base, g_stream_hook.log_fn, g_stream_hook.log_user);
+    StreamEntry item{};
+    for (const auto entry : out) {
+        if (!index.get_entry(entry, item) || item.state != StreamEntryState::BoundToRaw) {
+            return {};
+        }
+    }
+    return out;
+}
+
+// Registers generated screens as new assets. All or nothing: a flow must never name a missing screen.
+bool nmvi_register(StreamIndex& index, RegisterStreamingFileFn original, const std::vector<std::size_t>& entries) {
+    const uint64_t generation = index.generation();
+    for (const auto entry : entries) {
+        StreamEntry item{};
+        uint32_t local = kInvalidLocalSlot;
+        uint32_t slot = kInvalidStrIndex;
+        if (!index.get_entry(entry, item) ||
+            !seh_find_existing_slot(g_stream_hook.fn_get_module, g_stream_hook.fn_make_str_index, item.file_type_id,
+                                    item.hash32, item.hash64, &local, &slot) ||
+            local != kInvalidLocalSlot ||
+            !seh_register_addon(original, item.raw_entry_idx, &slot) || slot >= kInvalidLocalSlot) {
+            return false;
+        }
+        index.mark_entry_state_if_generation(generation, entry, StreamEntryState::RegisteredAddon, slot);
+        index.record_addon_registered();
+    }
+    return true;
+}
+
+struct NmviWork {
+    nmvi_startup::ReadEntry read;
+    nmvi_stock::Log log;
+    nmvi_startup::Generated made;
+};
+
+// Runs once, straight after the game registered its first stock menu and before any menu is loaded.
+void nmvi_build(StreamIndex& index, RegisterStreamingFileFn original, const nmvi_stock::Menu& menu,
+                uint32_t handle, uint32_t slot) {
+    const auto started = GetTickCount64();
+    nmvi_stock::Reader reader;
+    const nmvi_stock::Log prefixed = [](const std::string& line) { nmvi_log("[nmvi] " + line); };
+    if (!reader.open(g_stream_hook.game_base, handle, slot, menu, prefixed)) {
+        nmvi_log("[nmvi] client menus are off for this launch; stock menus stay in use");
+        nmvi_startup::abandon(true, true);
+        return;
+    }
+    NmviWork work{[&](uint32_t row, uint32_t size, const uint8_t (&sha)[32], std::string& out) {
+                      return reader.read(row, size, sha, out, prefixed);
+                  },
+                  [](const std::string& line) { nmvi_log(line); },
+                  {}};
+    if (!nmvi_stock::guarded(
+            [](void* p) {
+                auto& w = *static_cast<NmviWork*>(p);
+                nmvi_startup::generate(w.read, w.log, w.made);
+            },
+            &work)) {
+        nmvi_log("[nmvi] menu build stopped: " + nmvi_stock::last_fault());
+        work.made.shopFlow = work.made.phoneFlow = false;
+    }
+    // Screens first, then the flow that names them.
+    const auto hand_over = [&](bool flow, const std::vector<std::filesystem::path>& pages, const char* file,
+                               const char* name) {
+        if (!flow) {
+            return false;
+        }
+        const auto entries = nmvi_bind(index, pages);
+        if (entries.size() == pages.size() && nmvi_register(index, original, entries) &&
+            nmvi_bind(index, {std::filesystem::path(file)}).size() == 1u) {
+            return true;
+        }
+        nmvi_log(std::string("[nmvi] ") + name + " screens could not be registered; the stock menu stays in use");
+        return false;
+    };
+    const bool shop = hand_over(work.made.shopFlow, work.made.shopPages, nmvi_startup::kShopFlow, "shop");
+    const bool phone = hand_over(work.made.phoneFlow, work.made.phonePages, nmvi_startup::kPhoneFlow, "phone");
+    nmvi_startup::abandon(!shop, !phone);
+    nmvi_log("[nmvi] menu build finished in " + std::to_string(GetTickCount64() - started) + " ms: shop=" +
+             (shop ? "ready" : "stock") + " phone=" + (phone ? "ready" : "stock"));
+}
+
+const nmvi_stock::Menu* nmvi_stock_menu(const StreamAssetMeta& meta) noexcept {
+    for (const auto* m : {&nmvi_stock::kShop, &nmvi_stock::kPhone}) {
+        if (meta.file_type_id == nmvi_stock::kMenuType && meta.hash32 == m->hash32 && meta.hash64 == m->hash64) {
+            return m;
+        }
+    }
+    return nullptr;
+}
+
 uint32_t* register_streaming_file_detour(uint32_t* out_str_index, uint32_t handle) {
     const StreamCall call;
     const auto original = addr_to_fn<RegisterStreamingFileFn>(reinterpret_cast<uintptr_t>(
@@ -786,7 +899,48 @@ uint32_t* register_streaming_file_detour(uint32_t* out_str_index, uint32_t handl
         }
     }
 
+    const uint32_t row = handle & 0xffffu;
+    const nmvi_stock::Menu* build_from = nullptr;
+    if (packfile && !intercepted && index->enabled() && nmvi_startup::wanted() &&
+        (row == nmvi_stock::kShop.row || row == nmvi_stock::kPhone.row)) {
+        StreamAssetMeta meta{};
+        if (seh_query_collection_asset(fn_get_collection, game_base + kRvaFiCollectionRegistryPtr, handle, &meta)) {
+            build_from = nmvi_stock_menu(meta);
+        }
+    }
+
     uint32_t* result = original(out_str_index, effective_handle);
+
+    if (build_from != nullptr && nmvi_startup::claim()) {
+        try {
+            const uint32_t* const slot = (out_str_index != nullptr) ? out_str_index : result;
+            bool synced = false;
+            // Only a rescan on another thread can hold this, and only briefly.
+            for (int i = 0; i < 500 && !synced; ++i) {
+                const auto sync = index->try_sync();
+                synced = static_cast<bool>(sync);
+                if (synced) {
+                    nmvi_build(*index, original, *build_from, handle, slot != nullptr ? *slot : kInvalidStrIndex);
+                } else {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+            }
+            if (!synced) {
+                nmvi_log("[nmvi] stream index busy; stock menus stay in use");
+                nmvi_startup::abandon(true, true);
+            }
+            // The menu that triggered the build has its stock slot now, so it is handed over below.
+            if (index->lookup_override(nmvi_stock::kMenuType, build_from->hash32, build_from->hash64,
+                                       &matched_raw_idx, &matched_entry_idx, &matched_path, &matched_gen) &&
+                matched_raw_idx != kInvalidRawEntryIndex) {
+                shop_key = build_from->hash32;
+                matched_type_id = nmvi_stock::kMenuType;
+                intercepted = true;
+            }
+        } catch (...) {
+            nmvi_startup::abandon(true, true);
+        }
+    }
 
     if (intercepted && index != nullptr) {
         try {
@@ -815,8 +969,13 @@ uint32_t* register_streaming_file_detour(uint32_t* out_str_index, uint32_t handl
                 if (!ok) {
                     index->mark_entry_state_if_generation(matched_gen, matched_entry_idx,
                                                           StreamEntryState::BoundToRaw);
+                    emit_stream_log(log_fn, log_user, StreamEventKind::Bound, "nmvi",
+                                    (std::string("[nmvi] stock menu kept: ") + msg).c_str());
                     return result;
                 }
+                nmvi_startup::installed(shop_key);
+                emit_stream_log(log_fn, log_user, StreamEventKind::Bound, "nmvi",
+                                (std::string("[nmvi] composed menu installed: ") + msg).c_str());
             }
             index->mark_entry_state_if_generation(
                 matched_gen, matched_entry_idx, StreamEntryState::InterceptedAtMount, assigned_str_idx);
@@ -1059,6 +1218,7 @@ StreamSyncSummary sync_stream_entries(StreamIndex& stream_index, RegisterStreami
                                               plan.str_index,
                                               static_cast<uint32_t>(entry.raw_entry_idx),
                                               entry.is_resource ? 1u : 0u)) {
+                    if (entry.file_type_id == nmvi_stock::kMenuType) nmvi_startup::installed(entry.hash32);
                     index->mark_entry_state_if_generation(
                         gen, i, StreamEntryState::ReplacedLate, plan.str_index);
                     index->record_late_replacement();

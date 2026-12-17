@@ -30,7 +30,7 @@
 #include <thread>
 #include <unordered_set>
 
-void nmvi_compose_flow(const std::filesystem::path& stream_dir, void (*log)(void*, const char*), void* user) noexcept;
+#include "NmviStartup.hpp"
 
 namespace {
 
@@ -201,6 +201,10 @@ void on_stream_event(vise_vfs::StreamEventKind kind,
         return;
     }
 
+    if (asset_path != nullptr && detail != nullptr && std::string_view(asset_path) == "nmvi") {
+        log_hook_event(*rt, VISE_LOG_INFO, detail);
+        return;
+    }
     const bool verbose = rt->verbose_log.load(std::memory_order_relaxed);
     const bool first_only = rt->log_first_hits.load(std::memory_order_relaxed);
     const bool is_warn = (kind == vise_vfs::StreamEventKind::BindFailed ||
@@ -687,7 +691,7 @@ bool needs_early_l1_attach(const VfsRuntime& rt) noexcept {
 }
 
 bool needs_early_l2_attach(const VfsRuntime& rt) noexcept {
-    return rt.stream_index.size() > 0u &&
+    return (rt.stream_index.size() > 0u || nmvi_startup::wanted()) &&
            !rt.stream_hook.installed() &&
            !rt.stream_hook_permanently_failed.load(std::memory_order_acquire);
 }
@@ -823,9 +827,14 @@ void VISE_CALL on_tick(void* user, double /*dt_seconds*/) {
     // Retry deferred Layer 2 stream hook attachment only when mods/stream/ assets exist
     if (!rt->stream_hook.installed() && !rt->stream_hook_permanently_failed.load(std::memory_order_acquire) &&
         !rt->attach_watcher_active.load(std::memory_order_acquire) &&
-        rt->stream_index.size() > 0u &&
+        (rt->stream_index.size() > 0u || nmvi_startup::wanted()) &&
         (tick % 30u) == 0u) {
         try_install_stream_hook(*rt, false);
+    }
+
+    // Script ticks start long after the UI archive is mounted.
+    if (tick == 600u && nmvi_startup::wanted()) {
+        nmvi_startup::never_seen([rt](const std::string& line) { log_msg(rt->host, VISE_LOG_WARN, line); });
     }
 
     // Retry vise-menu extension registration if vise-vfs loaded before vise-menu
@@ -963,9 +972,9 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
 
 
         if (rt->config.enable_stream_overrides) {
-            nmvi_compose_flow(rt->stream_dir, [](void* host, const char* line) {
-                log_msg(static_cast<const vise_host_api_v1*>(host), VISE_LOG_INFO, line);
-            }, const_cast<vise_host_api_v1*>(rt->host));
+            (void)nmvi_startup::prepare(rt->stream_dir, [&rt](const std::string& line) {
+                log_msg(rt->host, VISE_LOG_INFO, line);
+            });
         }
         const auto stream_stats = rt->stream_index.scan(rt->stream_dir, rt->config.max_files);
         format_stream_scan_summary(*rt, stream_stats, "initial stream scan");
@@ -976,7 +985,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
             log_msg(rt->host, VISE_LOG_INFO,
                     "[vise-vfs] standby: 0 loose overrides (fiDevice hook stays unpatched for zero I/O overhead until Rescan)");
         }
-        if (stream_stats.file_count > 0u) {
+        if (stream_stats.file_count > 0u || nmvi_startup::wanted()) {
             rt->stream_hook.register_addons_at_next_mount();
             try_install_stream_hook(*rt, true);
         } else {

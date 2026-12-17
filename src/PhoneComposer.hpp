@@ -12,8 +12,7 @@ inline Node* byId(Node& node,const std::string& id) {
     for(auto& c:node.children) if(auto* hit=byId(c,id)) return hit;
     return nullptr;
 }
-inline std::set<std::string> composePhone(const fs::path& stream,const std::function<void(const std::string&)>& log) {
-    const auto framework=stream.parent_path()/"framework";
+inline std::set<std::string> composePhone(const fs::path& stream,const std::string& bytes,const std::function<void(const std::string&)>& log) {
     const auto target=stream/"nmvi_phone_flow.zmt";
     std::set<std::string> apps;
     try {
@@ -30,7 +29,6 @@ inline std::set<std::string> composePhone(const fs::path& stream,const std::func
             apps.insert(id);
         }
         if(apps.empty()) {fs::remove(target);return {};}
-        const auto bytes=readFile(framework/"phone-base.rbf");
         RbfReader reader(bytes);
         Node flow=reader.root();
         if(required(flow,"ID").text()!="phone_launcher" || reader.offset()!=bytes.size()) throw std::runtime_error("invalid launcher");
@@ -65,7 +63,7 @@ inline std::set<std::string> composePhone(const fs::path& stream,const std::func
         RbfReader check(encoded);
         if(!(check.root()==flow) || check.offset()!=encoded.size()) throw std::runtime_error("phone flow roundtrip");
         bool wrote=false;
-        writeIfChanged(target,framework/"nmvi_phone.tmp",encoded,wrote);
+        writeIfChanged(target,stream.parent_path()/"nmvi_phone.tmp",encoded,wrote);
         for(const auto& id:apps) log("[nmvi] composed phone app "+id);
         return apps;
     } catch(const std::exception& e) {

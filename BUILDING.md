@@ -6,4 +6,6 @@ Use Zig 0.17.1, the ViceHook 0.3.2 SDK and a VISE source checkout at `e3be05ee3b
 .\Build.ps1 -Vise ..\VISE -ViceHookSdk ..\ViceHook\SDK
 ```
 
-Plugins appear in `build`. The player installer ships with a pinned manifest. Use the release ZIP for installation. The repository contains the installer source and transformation recipe, with no game files. The recipe needs no developer folders.
+Plugins appear in `build`. Run `python Package.py` to create the drop-in ZIP under `dist`.
+
+The provider reads stock menu inputs through the mounted game archive and composes the loose UI at launch. The drop-in ZIP includes the built provider, NMVI plugin, VFS configuration and documentation. Keep generated UI files out of release packages. The installer sources are retained for the previous installer-based release.

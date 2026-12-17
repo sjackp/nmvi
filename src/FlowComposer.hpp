@@ -1,7 +1,7 @@
 // NMVI startup flow composer.
 //
-// Runs inside the VISE provider immediately before its single stream scan, so the
-// engine only ever sees one finished shops_main flow. It reads the stock flow base,
+// Runs inside the VISE provider when the game registers its stock menus, before any is loaded,
+// so the engine only ever sees one finished shops_main flow. It takes the stock flow base,
 // adds one resource, link and child state per accepted client manifest (the same
 // edits MakeNativeShop.py made at build time) and writes stream/nui_vi_flow.zmt.
 // Clients are composed in id order, so installation and discovery order do not matter.
@@ -414,10 +414,9 @@ inline void writeIfChanged(const fs::path& target, const fs::path& temp, const s
 }
 
 // streamDir: the provider's stream_dir (.../NativeUIVI-probe/stream).
-// The framework base lives beside it, outside the scanned tree: ../framework/flow-base.rbf.
-inline Result compose(const fs::path& streamDir, const std::function<void(const std::string&)>& log) {
+// base: the stock shops_main flow, read through the game's mounted archive and already hash checked.
+inline Result compose(const fs::path& streamDir, const std::string& base, const std::function<void(const std::string&)>& log) {
     Result result;
-    const fs::path base = streamDir.parent_path() / "framework" / "flow-base.rbf";
     const fs::path output = streamDir / "nui_vi_flow.zmt";
     const fs::path clientsDir = streamDir / "clients";
     std::error_code ec;
@@ -433,10 +432,9 @@ inline Result compose(const fs::path& streamDir, const std::function<void(const 
         }
     };
     try {
-        if (!fs::exists(base, ec)) { log("[nmvi] framework flow base not installed; composer idle"); return result; }
         FlowEdit flow;
         std::string why;
-        if (!openBase(readFile(base), flow, why)) { removeFlow(("base flow rejected: " + why).c_str()); return result; }
+        if (!openBase(base, flow, why)) { removeFlow(("base flow rejected: " + why).c_str()); return result; }
 
         // Every <resource>.zmt under the stream tree, to reject stray or duplicate copies.
         std::map<std::string, std::vector<fs::path>> zmts;
@@ -517,7 +515,7 @@ inline Result compose(const fs::path& streamDir, const std::function<void(const 
         const std::string bytes = encodeRbf(flow.root, flow.header);
         RbfReader check(bytes);
         if (!(check.root() == flow.root) || check.offset() != bytes.size()) throw std::runtime_error("composed flow failed re-read");
-        writeIfChanged(output, base.parent_path() / "nui_vi_flow.tmp", bytes, result.wroteFlow);
+        writeIfChanged(output, streamDir.parent_path() / "nui_vi_flow.tmp", bytes, result.wroteFlow);
         for (const auto& c : result.accepted)
             log("[nmvi] composed client " + c.id + ": resource=" + c.resource + " route=" + c.route +
                 " channels=" + c.channels + (c.hotkey ? " rows=" + std::to_string(c.rows) +
