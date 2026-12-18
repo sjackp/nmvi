@@ -90,6 +90,10 @@ To remove NMVI, remove its client mods first, delete `mods/NMVI.asi` and restore
 - **Composed shop fails to open.** Check `ViceHook.log` for NMVI's compatibility and client discovery messages. Check the ASI export names, descriptor sizes and ABI, matching client IDs, and `NMVI_BindShop` for a contextual client.
 - **Phone tile or route missing.** Check `vise.log` for the phone screen and flow, then `ViceHook.log` for picture, tile, and route messages. Confirm the PNG filename, phone screen basename, and exported app ID match. Restart after changing client files.
 
+## Getting help
+
+For questions, bug reports or ideas, join the community on [Discord](https://discord.gg/H2VmPuv2kh) or [Fluxer](https://fluxer.gg/Z0qk4uIE) and start a post in **#feedback**. Use one post per bug or idea.
+
 ## Credits
 
 VISE by letilav0 and ViceHook by Ethan Aldrich. Native declarations are based on the ScriptHook VI NativeDB. See `licenses/NMVI` in the release. NMVI is an independent mod with no affiliation with Rockstar Games.
