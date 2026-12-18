@@ -1,5 +1,7 @@
 # NMVI 0.2.0 — Native Menus VI
 
+[**Download**](https://github.com/sjackp/nmvi/releases/latest) · [Discord](https://discord.gg/H2VmPuv2kh) · [Fluxer](https://fluxer.gg/Z0qk4uIE)
+
 ## Requirements
 
 - Windows x64, standard Vodka and GTA VI Xbox 1.0.2.1 (build `1794606036`).
