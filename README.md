@@ -1,6 +1,6 @@
 # NMVI 0.2.0 — Native Menus VI
 
-[**Download**](https://github.com/sjackp/nmvi/releases/latest) · [Discord](https://discord.gg/H2VmPuv2kh) · [Fluxer](https://fluxer.gg/Z0qk4uIE)
+[**Download**](https://github.com/sjackp/nmvi/releases/latest) · [Install](#player-installation) · [Getting help](#getting-help) · [Discord](https://discord.gg/H2VmPuv2kh) · [Fluxer](https://fluxer.gg/Z0qk4uIE)
 
 ## Requirements
 
